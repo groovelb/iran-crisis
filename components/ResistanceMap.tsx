@@ -1,6 +1,7 @@
 
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
+import { MAP_CONTENT, MAP_STEPS_KO } from '../constants/resistanceMap';
 
 const MAPBOX_TOKEN = 'pk.eyJ1IjoiZ3Jvb3ZlbGIiLCJhIjoiY21mbnhpZmZwMGtheDJqc2ptcW01eXh3eiJ9.pdtvTa48RFz_QMlEbLeoig';
 
@@ -42,11 +43,11 @@ const IRAN_CITIES = [
 ];
 
 const SLOGANS = [
-  "زن، زندگی، آزادی — Woman, Life, Freedom",
-  "مرگ بر دیکتاتور — Death to the Dictator",
-  "ما برنمی‌گردیم — We will not go back",
-  "نان، کار، آزادی — Bread, Jobs, Liberty",
-  "ایران خون می‌ریزد — Iran is bleeding",
+  "زن، زندگی، آزادی — 여성, 생명, 자유",
+  "مرگ بر دیکتاتور — 독재자에게 죽음을",
+  "ما برنمی‌گردیم — 우리는 돌아가지 않는다",
+  "نان، کار، آزادی — 빵, 일자리, 자유",
+  "ایران خون می‌ریزد — 이란이 피 흘린다",
 ];
 
 const BLACKOUT_REGIONS = [
@@ -65,120 +66,6 @@ const STRIKE_POINTS = [
 ];
 
 // ============================================
-// SCROLLYTELLING STEPS
-// ============================================
-interface MapStep {
-  id: string;
-  progressRange: [number, number];
-  camera: {
-    center: [number, number];
-    zoom: number;
-    pitch: number;
-    bearing: number;
-  };
-  narrative: {
-    label: string;
-    title: string;
-    body: string;
-    stat?: { label: string; value: string; unit?: string };
-  };
-  blackoutLevel: number;
-  highlightType?: 'strike' | 'blackout' | 'defection';
-}
-
-const MAP_STEPS: MapStep[] = [
-  {
-    id: 'overview',
-    progressRange: [0, 0.14],
-    camera: { center: [53.7, 32.4], zoom: 4.5, pitch: 45, bearing: 0 },
-    narrative: {
-      label: "NATIONAL OVERVIEW",
-      title: "The Map of Resistance",
-      body: "By February 2026, 180 points of friction have emerged across Iran. Each pillar represents a site where citizens have risen — and fallen. The regime's control, once absolute, now exists only in pockets.",
-      stat: { label: "Active Protest Sites", value: "180", unit: "cities" }
-    },
-    blackoutLevel: 0
-  },
-  {
-    id: 'tehran',
-    progressRange: [0.14, 0.28],
-    camera: { center: [51.42, 35.72], zoom: 9, pitch: 60, bearing: -25 },
-    narrative: {
-      label: "THE CAPITAL",
-      title: "Tehran Under Siege",
-      body: "The heart of the regime beats its last. After the July strikes destroyed IRGC headquarters, the capital became ungovernable. Protests now stretch from Azadi Square to the gates of the Supreme Leader's compound.",
-      stat: { label: "Verified Casualties", value: "2,847", unit: "Tehran Metro" }
-    },
-    blackoutLevel: 1,
-    highlightType: 'strike'
-  },
-  {
-    id: 'kurdistan',
-    progressRange: [0.28, 0.42],
-    camera: { center: [46.8, 36.2], zoom: 7, pitch: 55, bearing: 15 },
-    narrative: {
-      label: "ETHNIC PERIPHERY",
-      title: "Kurdistan Rising",
-      body: "The Kurdish regions, long marginalized, have become the vanguard of resistance. In Sanandaj and Mahabad, armed militias now control entire districts. The regime's response: total internet blackout.",
-      stat: { label: "Internet Blackout", value: "85%", unit: "packet loss" }
-    },
-    blackoutLevel: 3,
-    highlightType: 'blackout'
-  },
-  {
-    id: 'sistan',
-    progressRange: [0.42, 0.56],
-    camera: { center: [60.5, 28.8], zoom: 6.5, pitch: 50, bearing: -10 },
-    narrative: {
-      label: "THE FORGOTTEN PROVINCE",
-      title: "Sistan-Baluchestan: Darkness",
-      body: "Iran's poorest province has been plunged into total darkness. 95% of internet traffic is blocked. Yet even without connectivity, the Baluchi people resist. Their protests are documented only when smuggled footage reaches the outside world.",
-      stat: { label: "Network Status", value: "95%", unit: "blocked" }
-    },
-    blackoutLevel: 5,
-    highlightType: 'blackout'
-  },
-  {
-    id: 'strikes',
-    progressRange: [0.56, 0.70],
-    camera: { center: [52.5, 30.5], zoom: 5.5, pitch: 55, bearing: 20 },
-    narrative: {
-      label: "12-DAY WAR",
-      title: "The Strikes That Shattered Myth",
-      body: "July 2025. Precision strikes obliterate Fordow, Bushehr, and IRGC command centers. The myth of regime invincibility dies in 12 days. The military, demoralized and decapitated, begins to fracture.",
-      stat: { label: "Strategic Targets", value: "4", unit: "destroyed" }
-    },
-    blackoutLevel: 2,
-    highlightType: 'strike'
-  },
-  {
-    id: 'defection',
-    progressRange: [0.70, 0.85],
-    camera: { center: [55.5, 33.0], zoom: 5.2, pitch: 50, bearing: -15 },
-    narrative: {
-      label: "THE GRAND DEFECTION",
-      title: "When Soldiers Stopped Shooting",
-      body: "Mashhad. Shiraz. Tabriz. One by one, garrison commanders declare neutrality. In the holy city of Qom, Revolutionary Guards refuse to fire on pilgrims. The regime's muscle has atrophied.",
-      stat: { label: "Defected Units", value: "65%", unit: "of regional forces" }
-    },
-    blackoutLevel: 1,
-    highlightType: 'defection'
-  },
-  {
-    id: 'collapse',
-    progressRange: [0.85, 1.0],
-    camera: { center: [53.7, 32.4], zoom: 4.2, pitch: 60, bearing: 0 },
-    narrative: {
-      label: "SYSTEM FAILURE",
-      title: "The Unraveling Complete",
-      body: "By January 2026, the Islamic Republic exists in name only. Central authority has evaporated. What remains is a nation in transition — its future unwritten, its people finally free to imagine what comes next.",
-      stat: { label: "Regime Control", value: "<15%", unit: "of territory" }
-    },
-    blackoutLevel: 4
-  }
-];
-
-// ============================================
 // COMPONENT
 // ============================================
 const ResistanceMap: React.FC = () => {
@@ -189,9 +76,11 @@ const ResistanceMap: React.FC = () => {
   const prevStepRef = useRef<string>('');
 
   const [progress, setProgress] = useState(0);
-  const [activeStep, setActiveStep] = useState<MapStep>(MAP_STEPS[0]);
+  const [activeStep, setActiveStep] = useState(MAP_STEPS_KO[0]);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+
+  const content = MAP_CONTENT;
 
   // ============================================
   // CITY DATA GENERATION
@@ -252,7 +141,7 @@ const ResistanceMap: React.FC = () => {
         type: 'Feature',
         properties: {
           id: i,
-          name: `Sector ${String(i + 100).padStart(3, '0')}`,
+          name: `섹터 ${String(i + 100).padStart(3, '0')}`,
           province: "Unknown",
           casualties,
           intensity: Math.random() * 10,
@@ -299,9 +188,9 @@ const ResistanceMap: React.FC = () => {
   useEffect(() => {
     if (!map.current || !isMapLoaded) return;
 
-    const currentStep = MAP_STEPS.find(
+    const currentStep = MAP_STEPS_KO.find(
       step => progress >= step.progressRange[0] && progress < step.progressRange[1]
-    ) || MAP_STEPS[MAP_STEPS.length - 1];
+    ) || MAP_STEPS_KO[MAP_STEPS_KO.length - 1];
 
     if (currentStep.id !== prevStepRef.current) {
       map.current.flyTo({
@@ -490,28 +379,44 @@ const ResistanceMap: React.FC = () => {
           0% { transform: scale(1); opacity: 1; }
           100% { transform: scale(2.5); opacity: 0; }
         }
-        @keyframes fade-in {
-          from { opacity: 0; transform: translateY(20px); }
+        @keyframes fade-up {
+          from { opacity: 0; transform: translateY(16px); }
           to { opacity: 1; transform: translateY(0); }
         }
-        .narrative-card {
-          animation: fade-in 0.5s ease-out;
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.5; }
+        }
+        .narrative-enter {
+          animation: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }
       `}</style>
 
       {/* Sticky Map Container */}
       <div className="sticky top-0 h-screen w-full overflow-hidden">
 
-        {/* Map */}
+        {/* Background Image Layer (visible during load or blackout) */}
+        <div
+          className="absolute inset-0 z-0 transition-opacity duration-1000"
+          style={{
+            backgroundImage: 'url(/data/image/resistance_map.jpg)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+            filter: 'brightness(0.25) saturate(0.6)',
+            opacity: !isMapLoaded || activeStep.blackoutLevel > 3 ? 0.6 : 0.15,
+          }}
+        />
+
+        {/* Map Layer */}
         <div
           className="absolute inset-0 transition-all duration-1000"
           style={{ filter: mapBrightness }}
         >
           {mapError ? (
-            <div className="flex items-center justify-center h-full bg-gray-950 text-gray-400">
+            <div className="flex items-center justify-center h-full bg-gray-950">
               <div className="text-center">
-                <p className="nyt-serif italic text-xl text-red-500 mb-2">Map Unavailable</p>
-                <p className="nyt-sans text-xs">{mapError}</p>
+                <p className="font-serif text-xl text-gray-400 mb-2">{content.mapError.title}</p>
+                <p className="text-xs text-gray-600">{mapError}</p>
               </div>
             </div>
           ) : (
@@ -519,47 +424,62 @@ const ResistanceMap: React.FC = () => {
           )}
         </div>
 
-        {/* Blackout Overlay */}
+        {/* Blackout Overlay - Restrained */}
         {activeStep.blackoutLevel > 4 && (
-          <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20 pointer-events-none">
+          <div className="absolute inset-0 bg-black/70 flex items-center justify-center z-20 pointer-events-none">
             <div className="text-center">
-              <h4 className="text-5xl font-black italic nyt-serif text-red-600 animate-pulse">
-                CONNECTIVITY LOST
-              </h4>
-              <p className="nyt-sans text-sm tracking-widest text-red-400 mt-4 uppercase">
-                Internet Shutdown Active
+              <p className="text-xs tracking-[0.12em] text-gray-500 uppercase mb-4">
+                {content.blackout.label}
               </p>
+              <h4 className="font-serif text-4xl md:text-5xl font-semibold text-white tracking-[-0.02em] mb-1" style={{ wordSpacing: '0.08em' }}>
+                {content.blackout.title}
+              </h4>
+              <p className="text-xl text-white font-medium mb-3">{content.blackout.titleKo}</p>
+              <p className="text-sm text-gray-300 font-medium">
+                {content.blackout.description}
+              </p>
+              <div className="mt-6 flex items-center justify-center space-x-2">
+                <span className="w-2 h-2 bg-red-600 rounded-full animate-pulse" />
+                <span className="text-xs text-red-500 uppercase tracking-[0.12em]">{content.blackout.status}</span>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Narrative Card */}
-        <div className="absolute bottom-8 left-8 w-full max-w-md z-10 pointer-events-none">
+        {/* Narrative Card - NYT Editorial Style */}
+        <div className="absolute bottom-12 left-8 md:left-12 w-full max-w-[420px] z-10 pointer-events-none">
           <div
             key={activeStep.id}
-            className="narrative-card bg-black/90 backdrop-blur-md border-l-4 border-red-600 p-8 shadow-2xl"
+            className="narrative-enter bg-black/85 backdrop-blur-sm border-l border-gray-700 p-8 md:p-10"
           >
-            <span className="nyt-sans text-[10px] uppercase tracking-[0.3em] text-red-600 font-bold mb-3 block">
+            {/* Step Label - Subtle */}
+            <span className="text-[11px] tracking-[0.12em] text-gray-500 font-medium uppercase block mb-5">
               {activeStep.narrative.label}
             </span>
-            <h3 className="nyt-serif text-3xl md:text-4xl font-black italic text-white mb-4 leading-tight">
+
+            {/* Main Title - Roman, No Italic */}
+            <h3 className="font-serif text-[32px] md:text-[38px] font-semibold text-white leading-[1.15] mb-2 tracking-[-0.02em]" style={{ wordSpacing: '0.06em' }}>
               {activeStep.narrative.title}
             </h3>
-            <p className="text-gray-400 text-base leading-relaxed mb-6">
+            <p className="text-xl text-white font-medium mb-5">{activeStep.narrative.titleKo}</p>
+
+            {/* Body - Comfortable Reading */}
+            <p className="text-[16px] md:text-[17px] text-gray-200 font-medium leading-[1.75] mb-8">
               {activeStep.narrative.body}
             </p>
 
+            {/* Stat Block - Light Numbers */}
             {activeStep.narrative.stat && (
-              <div className="pt-6 border-t border-gray-800">
-                <span className="nyt-sans text-[9px] uppercase tracking-widest text-gray-600 block mb-1">
+              <div className="pt-7 border-t border-gray-800/60">
+                <span className="text-[11px] text-gray-500 tracking-wide block mb-2">
                   {activeStep.narrative.stat.label}
                 </span>
-                <div className="flex items-baseline space-x-2">
-                  <span className="text-4xl font-black text-red-500 tabular-nums">
+                <div className="flex items-baseline space-x-3">
+                  <span className="text-[52px] font-light text-white tabular-nums leading-none">
                     {activeStep.narrative.stat.value}
                   </span>
                   {activeStep.narrative.stat.unit && (
-                    <span className="text-sm text-gray-500">{activeStep.narrative.stat.unit}</span>
+                    <span className="text-[14px] text-gray-500">{activeStep.narrative.stat.unit}</span>
                   )}
                 </div>
               </div>
@@ -567,76 +487,78 @@ const ResistanceMap: React.FC = () => {
           </div>
         </div>
 
-        {/* Step Indicators */}
-        <div className="absolute bottom-8 right-8 z-10 flex flex-col space-y-2">
-          {MAP_STEPS.map((step, i) => (
+        {/* Step Indicators - Minimal Dots */}
+        <div className="absolute bottom-12 right-8 md:right-12 z-10 flex flex-col items-end space-y-3">
+          {MAP_STEPS_KO.map((step) => (
             <div
               key={step.id}
-              className={`flex items-center space-x-3 transition-all duration-300 ${
-                activeStep.id === step.id ? 'opacity-100' : 'opacity-40'
-              }`}
+              className="flex items-center space-x-3 transition-all duration-500"
             >
-              <span className={`nyt-sans text-[9px] uppercase tracking-wider ${
-                activeStep.id === step.id ? 'text-red-500' : 'text-gray-600'
-              }`}>
-                {String(i + 1).padStart(2, '0')}
-              </span>
+              {activeStep.id === step.id && (
+                <span className="text-[10px] text-gray-400 tracking-wide hidden md:block">
+                  {step.narrative.label.toLowerCase()}
+                </span>
+              )}
               <div
-                className={`h-1 transition-all duration-500 ${
-                  activeStep.id === step.id ? 'w-8 bg-red-600' : 'w-4 bg-gray-700'
+                className={`rounded-full transition-all duration-500 ${
+                  activeStep.id === step.id
+                    ? 'w-2.5 h-2.5 bg-white'
+                    : 'w-1.5 h-1.5 bg-gray-600'
                 }`}
               />
             </div>
           ))}
         </div>
 
-        {/* Legend */}
-        <div className="absolute top-8 right-8 z-10">
-          <div className="bg-black/80 backdrop-blur-md p-4 border border-gray-800 w-48">
-            <span className="nyt-sans text-[9px] uppercase tracking-widest text-gray-500 block mb-3">
-              Legend
-            </span>
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-6 bg-gradient-to-t from-red-900 to-red-500 rounded-sm"></div>
-                <span className="text-[10px] text-gray-400">Casualties</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 rounded-full bg-red-600 shadow-[0_0_8px_#ef4444]"></div>
-                <span className="text-[10px] text-gray-400">Strike Target</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-3 h-3 bg-gray-800 border border-gray-600"></div>
-                <span className="text-[10px] text-gray-400">Blackout Zone</span>
-              </div>
+        {/* Legend - Inline, Minimal */}
+        <div className="absolute top-8 right-8 md:right-12 z-10">
+          <div className="flex flex-col space-y-3 text-[10px] text-gray-500">
+            <div className="flex items-center space-x-2">
+              <span className="w-1 h-5 bg-gradient-to-t from-red-900/80 to-red-500/80 rounded-sm" />
+              <span>{content.legend.casualties}</span>
+            </div>
+            <div className="flex items-center space-x-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-red-600/80" />
+              <span>{content.legend.strikeTarget}</span>
             </div>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gray-900 z-10">
+        {/* Progress Bar - Subtle */}
+        <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gray-900/50 z-10">
           <div
-            className="h-full bg-red-600 transition-all duration-100"
+            className="h-full bg-white/30 transition-all duration-150"
             style={{ width: `${progress * 100}%` }}
           />
         </div>
 
-        {/* Chapter Header */}
-        <div className="absolute top-8 left-8 z-10">
-          <span className="nyt-sans text-[10px] uppercase tracking-[0.4em] text-red-600 font-bold block mb-2">
-            Chapter 4
+        {/* Chapter Header - Clean */}
+        <div className="absolute top-8 left-8 md:left-12 z-10">
+          <span className="text-[11px] tracking-[0.12em] text-gray-500 font-medium uppercase block mb-2">
+            {content.chapter.label}
           </span>
-          <h2 className="nyt-serif text-xl font-bold text-white/80">
-            The Physical Resistance
+          <h2 className="font-serif text-[22px] font-medium text-white/90 tracking-[-0.01em] mb-1" style={{ wordSpacing: '0.05em' }}>
+            {content.chapter.title}
           </h2>
+          <p className="text-lg text-white font-medium">{content.chapter.titleKo}</p>
         </div>
 
-        {/* Data Source */}
-        <div className="absolute bottom-16 left-8 z-10">
-          <span className="nyt-sans text-[8px] uppercase tracking-widest text-gray-600">
-            Data: HRANA / NetBlocks / Simulation Jan 2026
+        {/* Data Source - Bottom */}
+        <div className="absolute bottom-5 left-8 md:left-12 z-10">
+          <span className="text-[9px] text-gray-600 tracking-wide">
+            {content.dataSource}
           </span>
         </div>
+
+        {/* Scroll Hint - First step only */}
+        {activeStep.id === 'overview' && (
+          <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center animate-pulse">
+            <span className="text-[10px] text-gray-500 tracking-wider mb-2">{content.scrollHint}</span>
+            <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+            </svg>
+          </div>
+        )}
       </div>
     </section>
   );

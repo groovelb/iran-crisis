@@ -91,3 +91,5 @@ export const VALUE_SHIFT_DATA = [
   { year: 2023, religious: 40, secular: 60 },
   { year: 2026, religious: 15, secular: 85 }
 ];
+
+// Note: Generational values and quotes data moved to /constants/valueShift.ts (Korean localized)
